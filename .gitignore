@@ -10,3 +10,7 @@ dist/
 # Regenerate on Linux (or skip committing) before enabling lockfile builds.
 package-lock.json
 .tmp/
+
+# art-gen working files (rejects + contact sheets): regenerate with tools/genpollgen.py
+docs/art-gen/_rejected/
+docs/art-gen/_contact_*.png

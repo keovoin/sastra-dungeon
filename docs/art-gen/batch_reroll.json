@@ -1,0 +1,16 @@
+[
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Khmer forest guardian, living banyan bark armor, antlered crown, grass-woven mantle, glowing seed in hand, full body three-quarter view, centered",
+  "out": "docs/art-gen/char-druid.png",
+  "w": 512,
+  "h": 768,
+  "seed": 31
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Khmer asura demon, crimson skin, four arms, carved fanged mask, obsidian blade, embers rising from the shoulders, full body three-quarter view, centered",
+  "out": "docs/art-gen/char-demon.png",
+  "w": 512,
+  "h": 768,
+  "seed": 31
+ }
+]

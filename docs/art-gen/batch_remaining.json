@@ -1,0 +1,93 @@
+[
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, rimeshard burst, frost crawl on stone, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-frost.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, lotus light column, apsara halo ring, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-holy.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, green soulfire wisps, skull-shaped smoke, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-death.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, violet portal tear, gravity swirl, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-void.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, banyan root whip, leaf storm, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-nature.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, laterite shard spray, ground crack, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-stone.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — spell VFX sprite sheet, 8 frames left-to-right on a black strip, naga lightning arc, rain splash, bright core, dark silhouette rim, readable at 32px",
+  "out": "docs\\art-gen\\vfx-storm.png",
+  "w": 512,
+  "h": 512,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — interior of an ancient Angkor underground crypt, laterite pillars carved with serpents, torchlight pooling on cracked stone, dust in the air, deep shadow, stone causeway receding into darkness",
+  "out": "docs\\art-gen\\env-crypt.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Ta Prohm-style temple swallowed by banyan roots, green half-light through the canopy, broken galleries reclaimed by moss, hanging vines, damp stone",
+  "out": "docs\\art-gen\\env-caverns.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Preah Vihear temple on a cliff edge at altitude, rime frost on carved stone, cold blue dawn light, cloud sea below, wind-swept banners",
+  "out": "docs\\art-gen\\env-frost.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Banteay Srei pink-sandstone temple turned sacred forge, glowing lava channels, embers in the air, red-orange rim light on carvings",
+  "out": "docs\\art-gen\\env-volcano.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — interior of Bayon temple, colossal serene faces half in darkness, violet shadow, faint candle glow, cold stone, oppressive hush",
+  "out": "docs\\art-gen\\env-shadow.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ },
+ {
+  "prompt": "hand-painted Khmer/Angkor pixel art, 16-bit SNES-era palette, dark outlines, warm gold + deep violet + emerald accents, carved laterite stone texture, temple silhouettes, anamorphic glow, crisp pixels, no text, no watermark — Phnom Bakheng hilltop sanctuary above the clouds, golden hour light, celestial geometry in the stone, warm white-gold glow, star specks in the upper sky",
+  "out": "docs\\art-gen\\env-celestial.png",
+  "w": 768,
+  "h": 432,
+  "seed": 7
+ }
+]

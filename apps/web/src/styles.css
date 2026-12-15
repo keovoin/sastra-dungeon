@@ -761,3 +761,17 @@ body.cp-contrast #game{outline:2px solid rgba(255,220,120,.35);outline-offset:-2
   box-shadow:inset 0 0 18px rgba(0,0,0,.55);
   margin-bottom:2px;
 }
+
+/* ═══ CONCEPT ART WIRING (generated via Pollinations FLUX) ═══ */
+#loreCard{background-size:cover;background-position:center;border-radius:14px;padding:16px 18px;border:1px solid rgba(255,213,79,.18);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.arch-banner{height:96px;margin:8px 0 4px;border-radius:12px;border:1px solid #4a3a22;
+  background-size:cover;background-position:center 22%;background-repeat:no-repeat;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
+.arch-banner.hidden{display:none}
+.art-sec{display:flex;flex-direction:column;gap:8px}
+.art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.art-grid-wide{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.art-fig{margin:0;background:#1a1108;border:1px solid #3a2a16;border-radius:10px;overflow:hidden;text-align:center}
+.art-fig img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;background:#0d0907}
+.art-grid-wide .art-fig img{aspect-ratio:16/9}
+.art-fig figcaption{font:600 10px 'Trebuchet MS',sans-serif;letter-spacing:.06em;color:#c8b89a;padding:5px 4px}

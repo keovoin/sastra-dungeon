@@ -3942,6 +3942,7 @@ const BIOME_LORE={
   shadow:{n:'V',c:'#c080ff',t:'In the heart of Bayon\u2019s smiling stone towers, Krong Reap sits upon the Five Thrones of Angkor.',r:'RULER: KRONG REAP, TEN-HEADED'},
   celestial:{n:'VI',c:'#ffe9a8',t:'Above every tower of stone stands Phnom Bakheng, where the storm is kept in a three-headed elephant\u2019s throat.',r:'RULER: AIRAVATA, STORM-BEARER'}};
 function showLore(b){const L=BIOME_LORE[b.key];if(!L)return;const el=document.getElementById('loreCard');
+  el.style.backgroundImage='linear-gradient(rgba(8,6,4,.78),rgba(8,6,4,.92)), url(/art/env-'+b.key+'.png)';
   el.innerHTML='<div class="lr">REALM '+L.n+'</div><div class="ln" style="color:'+L.c+'">'+b.name.toUpperCase()+'</div><div class="lt">'+L.t+'</div><div class="lk" style="color:'+L.c+'">'+L.r+'</div>';
   el.classList.add('on');clearTimeout(showLore._t);showLore._t=setTimeout(()=>el.classList.remove('on'),7000)}
 
@@ -5243,6 +5244,14 @@ function heroThumb(key:string, w=48, h=58, accent='#8a7a63'):HTMLCanvasElement {
 
 function renderClassGrid(arch){
   try {
+    /* archetype banner: the concept art for the selected archetype */
+    const banner=document.getElementById('archBanner');
+    if(banner){
+      const slug=(arch||'').toLowerCase();
+      const known={warrior:1,ranger:1,mage:1,rogue:1,necromancer:1,healer:1,summoner:1,druid:1,demon:1};
+      if(known[slug]){ banner.style.backgroundImage=`url(/art/char-${slug}.png)`; banner.classList.remove('hidden'); }
+      else { banner.style.backgroundImage=''; banner.classList.add('hidden'); }
+    }
     const grid = document.getElementById('classesGrid');
     if (!grid) { console.error('❌ classesGrid element not found'); return; }
     const entries = Object.keys(CLASSES)
@@ -7752,9 +7761,10 @@ function renderArchive(tab){
   const runsEl=document.getElementById('arcRuns');
   const codexEl=document.getElementById('arcCodex');
   const cosEl=document.getElementById('arcCos');
+  const artEl=document.getElementById('arcArt');
   if(!soulsEl)return;
   document.querySelectorAll('.arc-tab').forEach(b=>b.classList.toggle('active',b.getAttribute('data-tab')===tab));
-  [soulsEl,achEl,runsEl,codexEl,cosEl].forEach(el=>el && el.classList.add('hidden'));
+  [soulsEl,achEl,runsEl,codexEl,cosEl,artEl].forEach(el=>el && el.classList.add('hidden'));
   const show=document.getElementById('arc'+tab.charAt(0).toUpperCase()+tab.slice(1));
   if(show) show.classList.remove('hidden');
 
@@ -7805,6 +7815,20 @@ function renderArchive(tab){
       sfx.ui();
       renderArchive('cos');
     }));
+  }
+
+  if(tab==='art'){
+    const CHAR_ART=[['warrior','Warrior'],['ranger','Ranger'],['mage','Mage'],['rogue','Rogue'],['necromancer','Necromancer'],['healer','Healer'],['summoner','Summoner'],['druid','Druid'],['demon','Demon']];
+    const ENV_ART=[['crypt','I · Angkor Sankranti Crypt'],['caverns','II · Ta Prohm Root Caverns'],['frost','III · Preah Vihear Sky Peak'],['volcano','IV · Banteay Srei Sacred Forge'],['shadow','V · Bayon Shadow Sanctum'],['celestial','VI · Phnom Bakheng Celestial Court']];
+    const VFX_ART=[['fire','Fire'],['frost','Frost'],['holy','Holy'],['death','Death'],['void','Void'],['nature','Nature'],['stone','Stone'],['storm','Storm']];
+    let h='<div class="art-sec"><h4 class="arc-cos-head">CONCEPT ART · CLASS ARCHETYPES</h4><div class="art-grid">';
+    for(const [k,label] of CHAR_ART) h+=`<figure class="art-fig"><img src="/art/char-${k}.png" alt="${label}" loading="lazy"><figcaption>${label}</figcaption></figure>`;
+    h+='</div><h4 class="arc-cos-head">CONCEPT ART · SIX REALMS</h4><div class="art-grid art-grid-wide">';
+    for(const [k,label] of ENV_ART) h+=`<figure class="art-fig"><img src="/art/env-${k}.png" alt="${label}" loading="lazy"><figcaption>${label}</figcaption></figure>`;
+    h+='</div><h4 class="arc-cos-head">CONCEPT ART · SPELL VFX</h4><div class="art-grid">';
+    for(const [k,label] of VFX_ART) h+=`<figure class="art-fig"><img src="/art/vfx-${k}.png" alt="${label}" loading="lazy"><figcaption>${label}</figcaption></figure>`;
+    h+='</div></div>';
+    if(artEl) artEl.innerHTML=h;
   }
 
   if(tab==='souls'){
