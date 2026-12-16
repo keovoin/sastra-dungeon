@@ -5361,6 +5361,14 @@ function drawParticleShape(pt,a){
     ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(pt.x-ux*len,pt.y-uy*len);ctx.stroke();
     return true;
   }
+  if(sh==='streak'&&sp>30){
+    /* long thin trail — reads as a slash/slash-line rather than a dot */
+    const ux=pt.vx/sp,uy=pt.vy/sp,len=Math.min(56,14+sp*0.10)*a;
+    ctx.strokeStyle=pt.color;ctx.lineWidth=Math.max(1,pt.size*.55*a);ctx.lineCap='round';
+    ctx.globalAlpha*=0.85;
+    ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(pt.x-ux*len,pt.y-uy*len);ctx.stroke();
+    return true;
+  }
   if(sh==='shard'||sh==='leaf'){
     const ang=Math.atan2(pt.vy,pt.vx);
     ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(ang);
@@ -5517,32 +5525,44 @@ function vfxSignature(p,s){
 /* ═══ ELEMENTAL SKILL VFX ═══
    Skills used to look identical inside an archetype: every Warrior cast the
    same ring, every Mage the same sparkle. The skill NAME already says what it
-   is — Fireball, Ice Shard, Thunder Lash — so the element is read off the name
-   and drives particle SHAPE (spark / shard / leaf / wisp), streak trails,
-   colour, cast flash and a beat of hit-stop for weight. */
+   is — Fireball, Ice Shard, Thunder Lash, Blood Tithe — so the element is read
+   off the name and drives particle SHAPE (spark / shard / leaf / wisp / streak),
+   colour, cast flash and a beat of hit-stop for weight.
+   Order matters: specific (fire/frost/storm) are tested before the broad
+   words so "Ice Storm" is a frost nova, not a shockwave ring. */
 const SKILL_ELEMENTS = [
-  [/fire|flame|ember|meteor|inferno|blaze|pyro|burn|scorch|magma|volcan|cinder|blood/i, 'fire'],
+  [/fire|flame|ember|meteor|inferno|blaze|pyro|burn|scorch|magma|volcan|cinder|dragon breath|breath/i, 'fire'],
   [/ice|frost|frozen|freeze|chill|rime|glacier|snow|blizzard|cryo/i, 'frost'],
-  [/lightning|storm|thunder|bolt|shock|chain|tempest|static|spark/i, 'storm'],
-  [/holy|divine|light|radiant|bless|sacred|solar|sanct|judg|halo|pray|heal|restore|mend/i, 'holy'],
-  [/shadow|dark|void|abyss|nether|curse|night|umbral|eclipse|dread|gaze/i, 'shadow'],
-  [/root|vine|leaf|thorn|nature|bloom|bark|forest|beast|wolf|bear|druid|summon|call/i, 'nature'],
-  [/stone|rock|earth|quake|slam|shatter|boulder|sand|wall/i, 'stone'],
-  [/poison|venom|toxic|plague|acid|decay|blight/i, 'poison'],
+  [/lightning|storm|thunder|bolt|shock|chain|tempest|static|spark|cyclo?ne/i, 'storm'],
+  [/poison|venom|toxic|plague|acid|decay|blight|pandemic/i, 'poison'],
+  [/blood|gore|vein|crimson|sanguine|frenzy|upraise|adrenaline|stimulant/i, 'blood'],
+  [/bone|skeleton|corpse|death|reave|grip|grave|raise dead/i, 'bone'],
+  [/holy|divine|light|radiant|bless|sacred|solar|sanct|judg|halo|pray|heal|restore|mend|consecrate|revive|triage|bell|charge/i, 'holy'],
+  [/shadow|dark|void|abyss|nether|curse|night|umbral|eclipse|dread|gaze|mirror|illusion|phantom|fel|chaos/i, 'shadow'],
+  [/root|vine|leaf|thorn|nature|bloom|bark|forest|beast|wolf|bear|druid|summon|entangle|snare|\btrap\b|\bnet\b|talon|maul|claw|brood/i, 'nature'],
+  [/stone|rock|earth|quake|slam|shatter|boulder|sand|wall|shield|bulwark|bastion|fortify|unstoppable/i, 'stone'],
+  [/arcane|mana|magic|sigil|rune|orb|blink|phase|rewind|prophecy|chi|prana|elemental/i, 'arcane'],
+  [/wind|air|gale|flurry|swift|tidal?|sky/i, 'wind'],
+  [/blade|sword|slash|cleave|spin|edge|thrust|dagger|bayonet|hook|fan|strike|iaido/i, 'blade'],
+  [/steal|pickpocket|trick|smoke|shuriken|backstab|disappear|focus|blink|shot|barrage|grenade|headshot|command pull|vault/i, 'shadow'],
 ];
 function skillElement(name: string) {
   for (const [re, el] of SKILL_ELEMENTS) if (re.test(name || '')) return el as string;
   return '';
 }
 const ELEM_VFX: Record<string, { a: string; b: string; shape: string; n: number; sp: number; ring: string }> = {
-  fire:   { a: '#ffb347', b: '#ff5a1f', shape: 'spark', n: 16, sp: 380, ring: '#ff8c42' },
-  frost:  { a: '#e8feff', b: '#7fd4ff', shape: 'shard', n: 12, sp: 300, ring: '#8fe8ff' },
-  storm:  { a: '#fffbd0', b: '#ffe14d', shape: 'spark', n: 14, sp: 520, ring: '#ffe066' },
-  holy:   { a: '#fffbe6', b: '#ffd54f', shape: 'shard', n: 12, sp: 260, ring: '#ffe9a8' },
-  shadow: { a: '#b86bff', b: '#3a1066', shape: 'wisp',  n: 14, sp: 250, ring: '#8a4dff' },
-  nature: { a: '#b6ff8a', b: '#4caf50', shape: 'leaf',  n: 14, sp: 320, ring: '#7aff9a' },
-  stone:  { a: '#e0cfa8', b: '#8a7a63', shape: 'shard', n: 14, sp: 340, ring: '#c9b489' },
-  poison: { a: '#c6ff6b', b: '#5d8a1e', shape: 'wisp',  n: 12, sp: 240, ring: '#a6e22e' },
+  fire:   { a: '#ffb347', b: '#ff5a1f', shape: 'spark',  n: 16, sp: 380, ring: '#ff8c42' },
+  frost:  { a: '#e8feff', b: '#7fd4ff', shape: 'shard',  n: 12, sp: 300, ring: '#8fe8ff' },
+  storm:  { a: '#fffbd0', b: '#ffe14d', shape: 'spark',  n: 14, sp: 520, ring: '#ffe066' },
+  holy:   { a: '#fffbe6', b: '#ffd54f', shape: 'shard',  n: 12, sp: 260, ring: '#ffe9a8' },
+  blood:  { a: '#ff5c7a', b: '#8c0f22', shape: 'wisp',   n: 14, sp: 300, ring: '#ff3d63' },
+  bone:   { a: '#e8e0c8', b: '#a060ff', shape: 'shard',  n: 13, sp: 290, ring: '#cfc4a0' },
+  shadow: { a: '#b86bff', b: '#3a1066', shape: 'wisp',   n: 14, sp: 250, ring: '#8a4dff' },
+  nature: { a: '#b6ff8a', b: '#4caf50', shape: 'leaf',   n: 14, sp: 320, ring: '#7aff9a' },
+  stone:  { a: '#e0cfa8', b: '#8a7a63', shape: 'shard',  n: 14, sp: 340, ring: '#c9b489' },
+  arcane: { a: '#c9b6ff', b: '#4a5cff', shape: 'spark',  n: 13, sp: 300, ring: '#9d8cff' },
+  wind:   { a: '#d8f4ff', b: '#7fd4ff', shape: 'streak', n: 15, sp: 460, ring: '#bfeaff' },
+  blade:  { a: '#f2e7d2', b: '#b08c5a', shape: 'streak', n: 12, sp: 420, ring: '#e6d6b0' },
 };
 function vfxSkillElement(p, s) {
   const g = G; if (!g || !p || !s) return;
@@ -5560,13 +5580,16 @@ function vfxSkillElement(p, s) {
 
   if (E) {
     g.fx.push({ type: 'ring', x, y, r: 46 + lvl * 6, life: 0.34, max: 0.34, color: E.ring });
+    /* a second, bigger, slower ring reads as a shockwave rather than a puff */
+    g.fx.push({ type: 'ring', x, y, r: 92 + lvl * 10, life: 0.5, max: 0.5, color: E.a });
+    g.shake = Math.max(g.shake, 2.5 + lvl);
     for (let i = 0; i < E.n; i++) {
       const a = (i / E.n) * TAU + rand(-0.2, 0.2);
       const sp = rand(E.sp * 0.5, E.sp);
       g.particles.push({
         x, y,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (el === 'fire' || el === 'nature' ? 60 : 0),
-        life: rand(0.34, 0.62), max: 0.62,
+        life: rand(0.45, 0.8), max: 0.8,
         size: rand(2.4, 4.6), color: i % 2 ? E.a : E.b,
         glow: true, shape: E.shape,
       });
@@ -5591,6 +5614,9 @@ function vfxSkillElement(p, s) {
     } else if (el === 'frost') {
       g.fx.push({ type: 'ring', x, y, r: 62 + lvl * 6, life: 0.4, max: 0.4, color: E.a });
     }
+    /* white-hot core: a fast radial bloom makes every cast terrify the floor
+       without needing a bigger element-specific effect */
+    g.fx.push({ type: 'boom', x, y, r: 30 + lvl * 5, life: 0.2, max: 0.2, color: '#ffffff' });
   } else {
     /* no elemental word in the name: skill-coloured sparks, still streaked */
     for (let i = 0; i < 10; i++) {
@@ -7090,7 +7116,7 @@ function stepWorld(dt){
   G.time+=dt;
   G.shake=Math.max(0,G.shake-dt*45);
   G.damageFlash=Math.max(0,G.damageFlash-dt*2.2);
-  G.castFlash=Math.max(0,(G.castFlash||0)-dt*4.2);
+  G.castFlash=Math.max(0,(G.castFlash||0)-dt*2.4);
   if(cutscene.active){
     updateCutscene(dt);
     updateParticles(dt,G);updateFx(dt,G);updateTexts(dt,G);updatePortals(dt,G);updateDust(dt,G);
