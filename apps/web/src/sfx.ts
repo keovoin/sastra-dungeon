@@ -37,10 +37,10 @@ function tone(f0: number, f1: number, dur: number, vol: number, type: Oscillator
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = type;
   o.frequency.setValueAtTime(Math.max(20, f0), t);
-  o.frequency.exponentialRampToTimeValue(Math.max(20, f1), t + dur);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToTimeValue(vol, t + 0.006);
-  g.gain.exponentialRampToTimeValue(0.0001, t + dur);
+  g.gain.linearRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(master);
   o.start(t); o.stop(t + dur + 0.03);
   } catch (e) { dead = true }
@@ -52,7 +52,7 @@ function noise(dur: number, vol: number, freq: number, type: BiquadFilterType, d
   const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = freq;
   const g = AC.createGain();
   g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToTimeValue(0.0001, t + dur);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(fl); fl.connect(g); g.connect(master);
   s.start(t); s.stop(t + dur + 0.03);
   } catch (e) { dead = true }
@@ -76,6 +76,33 @@ export const sfx = {
   death() { if (!ready()) return; tone(220, 40, 0.7, 0.20, 'sawtooth'); noise(0.5, 0.10, 300, 'lowpass', 0.05) },
   boss() { if (!ready()) return; tone(90, 45, 0.6, 0.22, 'sawtooth'); tone(45, 38, 0.8, 0.18, 'square', 0.15); noise(0.6, 0.08, 200, 'lowpass', 0.1) },
   win() { if (!ready()) return; arp([523, 659, 784, 1046, 1318], 0.11, 0.28, 0.14, 'triangle'); arp([261, 329, 392, 523], 0.11, 0.4, 0.07, 'square', 0.22) },
+  /* per-archetype skill cast voice: every class casts audibly now */
+  skill(role: string = 'Warrior') {
+    if (!ready() || !gate('skill', 70)) return;
+    switch (role) {
+      case 'Warrior':
+        noise(0.18, 0.12, 700, 'lowpass'); tone(180, 70, 0.2, 0.16, 'sawtooth'); break;
+      case 'Ranger':
+        noise(0.09, 0.10, 2600, 'bandpass'); tone(1200, 500, 0.07, 0.07, 'triangle'); break;
+      case 'Mage':
+        arp([660, 880, 1320], 0.05, 0.22, 0.09, 'sine'); noise(0.22, 0.05, 4200, 'highpass'); break;
+      case 'Rogue':
+        noise(0.1, 0.11, 3400, 'highpass'); tone(900, 1400, 0.08, 0.06, 'square'); break;
+      case 'Necromancer':
+        tone(220, 110, 0.3, 0.14, 'sine'); tone(165, 82, 0.34, 0.1, 'triangle', 0.04); noise(0.2, 0.05, 500, 'lowpass'); break;
+      case 'Healer':
+        arp([784, 988, 1319], 0.06, 0.3, 0.08, 'sine'); noise(0.3, 0.04, 5200, 'highpass'); break;
+      case 'Summoner':
+        tone(140, 70, 0.36, 0.15, 'sawtooth'); tone(280, 210, 0.28, 0.09, 'square', 0.05); break;
+      case 'Druid':
+        noise(0.26, 0.09, 1100, 'bandpass'); tone(330, 495, 0.22, 0.09, 'triangle'); break;
+      case 'Demon':
+        tone(110, 55, 0.3, 0.16, 'sawtooth'); noise(0.22, 0.08, 320, 'lowpass'); break;
+      default:
+        tone(520, 720, 0.14, 0.09, 'triangle');
+    }
+  },
+  ult() { if (!ready()) return; tone(90, 45, 0.5, 0.2, 'sawtooth'); arp([392, 523, 659, 784], 0.06, 0.26, 0.12, 'square'); noise(0.4, 0.1, 300, 'lowpass', 0.04) },
 };
 export function sfxIsOff() { return off }
 export function sfxSetVolume(v: number) {

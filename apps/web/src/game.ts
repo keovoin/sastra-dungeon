@@ -3083,7 +3083,7 @@ export function startGame(clsKey, opts?:{daily?:boolean}){
       minions:[],dust:[],portals:[],delayed:[],hazards:[],
       traps:[],totems:[],grounds:[],
       shopStock:[],shopWave:0,
-      damageFlash:0,hitStop:0,realmWipe:null,realmHazards:[],_hazT:3.0,currentBiomeKey:'crypt',lastBiomeKey:'crypt',
+      damageFlash:0,hitStop:0,castFlash:0,castFlashColor:'#ffd54f',realmWipe:null,realmHazards:[],_hazT:3.0,currentBiomeKey:'crypt',lastBiomeKey:'crypt',
       _cutscenesPlayed:{},
       cam:{x:WORLD.w/2,y:WORLD.h/2},
       player:{
@@ -3248,6 +3248,8 @@ function tryCast(i){
   if(s.evoDmg)p.dmg=Math.round(p.dmg*(1+s.evoDmg));
   s.cast(p,G);
   try{ vfxSignature(p,s); }catch(e){}
+  try{ vfxSkillElement(p,s); }catch(e){}
+  try{ sfx.skill((CLASSES[p.cls]||{}).roleTag||'Warrior'); }catch(e){}
   p.dmg=origDmg;
   const wisPts = ((p.attrs&&p.attrs.wis)||0) + ((p.upg&&p.upg.cd)||0);
   const cdMult=Math.max(0.28,(1-((p._cdr||0)+wisPts*0.09)) * (1-(sl-1)*0.06));
@@ -3285,6 +3287,7 @@ function castUltimate(p,g,chargePct){
   g.fx.push({type:'nova',x:p.x,y:p.y,r:R,life:1.2,max:1.2,color:C.color});
   g.fx.push({type:'ring',x:p.x,y:p.y,r:R*0.7,life:.9,max:.9,color:C.accent});
   g.fx.push({type:'boom',x:p.x,y:p.y,r:R,life:.8,max:.8,color:C.color});
+  try{ sfx.ult(); }catch(e){}
   g.shake=Math.max(g.shake,8+chargePct*12);
   if(chargePct>=0.99){
     for(const e of g.enemies){if(e.dead)continue;e.slowT=Math.max(e.slowT,5);}
@@ -3549,7 +3552,7 @@ function dropXP(g,x,y,amount){
   if(g.orbs.length>400){gainXP(amount,g);return}
   const n=clamp(Math.max(1,Math.round(amount/7)),1,5);
   const part=Math.ceil(amount/n);
-  for(let i=0;i<n;i++)g.orbs.push({x:x+rand(-12,12),y:y+rand(-12,12),vx:rand(-50,50),vy:rand(-110,-30),life:14,amount:part,kind:'xp',r:4.5});
+  for(let i=0;i<n;i++)g.orbs.push({x:x+rand(-12,12),y:y+rand(-12,12),gy:y+rand(-6,6),vx:rand(-50,50),vy:rand(-110,-30),life:14,amount:part,kind:'xp',r:4.5});
 }
 function dropGold(g,x,y,amount){
   if(!amount||amount<=0)return;
@@ -3557,7 +3560,7 @@ function dropGold(g,x,y,amount){
   if(g.orbs.length>400){g.player.gold=(g.player.gold||0)+amount;return}
   const n=clamp(Math.max(1,Math.round(amount/4)),1,6);
   const part=Math.ceil(amount/n);
-  for(let i=0;i<n;i++)g.orbs.push({x:x+rand(-12,12),y:y+rand(-12,12),vx:rand(-60,60),vy:rand(-120,-30),life:14,amount:part,kind:'gold',r:4});
+  for(let i=0;i<n;i++)g.orbs.push({x:x+rand(-12,12),y:y+rand(-12,12),gy:y+rand(-6,6),vx:rand(-60,60),vy:rand(-120,-30),life:14,amount:part,kind:'gold',r:4});
 }
 function updateOrbs(dt,g){
   const p=g.player;
@@ -3574,6 +3577,12 @@ function updateOrbs(dt,g){
       o.vx=Math.cos(a)*pull;o.vy=Math.sin(a)*pull;
     }
     o.x+=o.vx*dt;o.y+=o.vy*dt;
+    /* orbs used to sink forever: gravity with no floor, so XP fell through the
+       dungeon and expired before you could reach it. Land on the drop point and
+       stay inside the arena instead. */
+    if(o.gy!==undefined && o.y>o.gy){ o.y=o.gy; if(o.vy>60){ o.vy=-o.vy*0.35; } else { o.vy=0; } }
+    if(o.gy!==undefined){ o.vx*= (1-2.4*dt); if(Math.abs(o.vx)<6) o.vx=0; }
+    o.x=clamp(o.x,20,WORLD.w-20); o.y=clamp(o.y,20,WORLD.h-20);
     if(d<26){
       if(o.kind==='xp'){gainXP(o.amount,g);sfx.xp();}
       else{p.gold=(p.gold||0)+o.amount;sfx.coin();
@@ -5343,10 +5352,35 @@ function gfxProjectiles(){
     if(sp>5){const g=ctx.createLinearGradient(pr.x,pr.y,pr.x-ux*tl,pr.y-uy*tl);g.addColorStop(0,pr.color);g.addColorStop(1,'rgba(0,0,0,0)');ctx.strokeStyle=g;ctx.lineWidth=pr.r*1.4;ctx.lineCap='round';ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(pr.x,pr.y);ctx.lineTo(pr.x-ux*tl,pr.y-uy*tl);ctx.stroke()}
     ctx.globalAlpha=.8;ctx.drawImage(gfxGlow(pr.color),pr.x-gs,pr.y-gs,gs*2,gs*2);ctx.restore();
     ctx.fillStyle=pr.color;ctx.beginPath();ctx.arc(pr.x,pr.y,pr.r,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(pr.x,pr.y,pr.r*.5,0,TAU);ctx.fill();ctx.globalAlpha=1}}
+function drawParticleShape(pt,a){
+  const sh=pt.shape; if(!sh) return false;
+  const sp=Math.hypot(pt.vx,pt.vy);
+  if(sh==='spark'&&sp>40){
+    const ux=pt.vx/sp,uy=pt.vy/sp,len=Math.min(30,8+sp*0.05)*a;
+    ctx.strokeStyle=pt.color;ctx.lineWidth=Math.max(1.2,pt.size*.9*a);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(pt.x-ux*len,pt.y-uy*len);ctx.stroke();
+    return true;
+  }
+  if(sh==='shard'||sh==='leaf'){
+    const ang=Math.atan2(pt.vy,pt.vx);
+    ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(ang);
+    const L=pt.size*(sh==='shard'?2.2:1.7)*a, Wd=pt.size*(sh==='shard'?0.9:0.8)*a;
+    ctx.fillStyle=pt.color;
+    if(sh==='shard'){
+      ctx.beginPath();ctx.moveTo(L,0);ctx.lineTo(0,Wd);ctx.lineTo(-L,0);ctx.lineTo(0,-Wd);ctx.closePath();ctx.fill();
+    } else {
+      ctx.beginPath();ctx.ellipse(0,0,L,Wd,0,0,TAU);ctx.fill();
+    }
+    ctx.restore();return true;
+  }
+  return false;
+}
 function gfxParticles(){
   for(const pt of G.particles){if(pt._b===undefined)pt._b=!!pt.glow||gfxBright(pt.color);if(pt._b)continue;const a=clamp(pt.life/pt.max,0,1);ctx.globalAlpha=a;ctx.fillStyle=pt.color;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.size*a,0,TAU);ctx.fill()}
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(const pt of G.particles){if(!pt._b)continue;const a=clamp(pt.life/pt.max,0,1);ctx.globalAlpha=a*.9;ctx.fillStyle=pt.color;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.glow?pt.size:pt.size*(.45+.55*a),0,TAU);ctx.fill();
+  for(const pt of G.particles){if(!pt._b)continue;const a=clamp(pt.life/pt.max,0,1);
+    if(drawParticleShape(pt,a)) continue;
+    ctx.globalAlpha=a*.9;ctx.fillStyle=pt.color;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.glow?pt.size:pt.size*(.45+.55*a),0,TAU);ctx.fill();
     if(pt.size>3.2){const s=pt.size*3;ctx.globalAlpha=a*.35;ctx.drawImage(gfxGlow(pt.color),pt.x-s,pt.y-s,s*2,s*2)}}
   ctx.restore();ctx.globalAlpha=1}
 function gfxBloom(){
@@ -5477,6 +5511,97 @@ function vfxSignature(p,s){
       for(let i=0;i<12;i++){const a=i/12*TAU;g.particles.push({x,y,vx:Math.cos(a)*310,vy:Math.sin(a)*310,life:0.4,max:0.4,size:3.2,color:i%3?'#ff5020':'#ffd54f',glow:true})}
       break;
     default: R(70,col,0.22);
+  }
+}
+
+/* ═══ ELEMENTAL SKILL VFX ═══
+   Skills used to look identical inside an archetype: every Warrior cast the
+   same ring, every Mage the same sparkle. The skill NAME already says what it
+   is — Fireball, Ice Shard, Thunder Lash — so the element is read off the name
+   and drives particle SHAPE (spark / shard / leaf / wisp), streak trails,
+   colour, cast flash and a beat of hit-stop for weight. */
+const SKILL_ELEMENTS = [
+  [/fire|flame|ember|meteor|inferno|blaze|pyro|burn|scorch|magma|volcan|cinder|blood/i, 'fire'],
+  [/ice|frost|frozen|freeze|chill|rime|glacier|snow|blizzard|cryo/i, 'frost'],
+  [/lightning|storm|thunder|bolt|shock|chain|tempest|static|spark/i, 'storm'],
+  [/holy|divine|light|radiant|bless|sacred|solar|sanct|judg|halo|pray|heal|restore|mend/i, 'holy'],
+  [/shadow|dark|void|abyss|nether|curse|night|umbral|eclipse|dread|gaze/i, 'shadow'],
+  [/root|vine|leaf|thorn|nature|bloom|bark|forest|beast|wolf|bear|druid|summon|call/i, 'nature'],
+  [/stone|rock|earth|quake|slam|shatter|boulder|sand|wall/i, 'stone'],
+  [/poison|venom|toxic|plague|acid|decay|blight/i, 'poison'],
+];
+function skillElement(name: string) {
+  for (const [re, el] of SKILL_ELEMENTS) if (re.test(name || '')) return el as string;
+  return '';
+}
+const ELEM_VFX: Record<string, { a: string; b: string; shape: string; n: number; sp: number; ring: string }> = {
+  fire:   { a: '#ffb347', b: '#ff5a1f', shape: 'spark', n: 16, sp: 380, ring: '#ff8c42' },
+  frost:  { a: '#e8feff', b: '#7fd4ff', shape: 'shard', n: 12, sp: 300, ring: '#8fe8ff' },
+  storm:  { a: '#fffbd0', b: '#ffe14d', shape: 'spark', n: 14, sp: 520, ring: '#ffe066' },
+  holy:   { a: '#fffbe6', b: '#ffd54f', shape: 'shard', n: 12, sp: 260, ring: '#ffe9a8' },
+  shadow: { a: '#b86bff', b: '#3a1066', shape: 'wisp',  n: 14, sp: 250, ring: '#8a4dff' },
+  nature: { a: '#b6ff8a', b: '#4caf50', shape: 'leaf',  n: 14, sp: 320, ring: '#7aff9a' },
+  stone:  { a: '#e0cfa8', b: '#8a7a63', shape: 'shard', n: 14, sp: 340, ring: '#c9b489' },
+  poison: { a: '#c6ff6b', b: '#5d8a1e', shape: 'wisp',  n: 12, sp: 240, ring: '#a6e22e' },
+};
+function vfxSkillElement(p, s) {
+  const g = G; if (!g || !p || !s) return;
+  const el = skillElement(s.name);
+  const x = p.x, y = p.y, lvl = p._castSkillLvl || 1;
+  const col = (s.color || (CLASSES[p.cls] && CLASSES[p.cls].accent) || '#ffd54f');
+  const E = el ? ELEM_VFX[el] : null;
+
+  /* cast flash — a coloured rim-light pulse so the cast reads instantly */
+  g.castFlash = Math.max(g.castFlash || 0, el === 'storm' ? 0.6 : 0.45);
+  g.castFlashColor = E ? E.ring : col;
+
+  /* hit-stop: a couple of frames of freeze gives the cast weight */
+  g.hitStop = Math.max(g.hitStop || 0, el === 'stone' ? 0.05 : 0.028);
+
+  if (E) {
+    g.fx.push({ type: 'ring', x, y, r: 46 + lvl * 6, life: 0.34, max: 0.34, color: E.ring });
+    for (let i = 0; i < E.n; i++) {
+      const a = (i / E.n) * TAU + rand(-0.2, 0.2);
+      const sp = rand(E.sp * 0.5, E.sp);
+      g.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (el === 'fire' || el === 'nature' ? 60 : 0),
+        life: rand(0.34, 0.62), max: 0.62,
+        size: rand(2.4, 4.6), color: i % 2 ? E.a : E.b,
+        glow: true, shape: E.shape,
+      });
+    }
+    if (el === 'storm') {
+      /* arcs to nearby enemies — reads as a chain, not a puff */
+      let arcs = 0;
+      for (const e of g.enemies) {
+        if (e.dead || arcs >= 3) continue;
+        if (dist(p, e) < 420) {
+          g.fx.push({ type: 'lightning', x1: x, y1: y, x2: e.x, y2: e.y, color: E.a, life: 0.16, max: 0.16 });
+          arcs++;
+        }
+      }
+    } else if (el === 'holy') {
+      g.fx.push({ type: 'pillar', x, y, r: 26 + lvl * 4, life: 0.42, max: 0.42, color: E.a });
+    } else if (el === 'fire') {
+      g.fx.push({ type: 'boom', x, y, r: 52 + lvl * 8, life: 0.3, max: 0.3, color: E.b });
+    } else if (el === 'shadow') {
+      g.fx.push({ type: 'ring', x, y, r: 84 + lvl * 8, life: 0.45, max: 0.45, color: E.b });
+      g.fx.push({ type: 'shadow', x, y, r: 26 + lvl * 4, life: 0.4, max: 0.4, color: E.a });
+    } else if (el === 'frost') {
+      g.fx.push({ type: 'ring', x, y, r: 62 + lvl * 6, life: 0.4, max: 0.4, color: E.a });
+    }
+  } else {
+    /* no elemental word in the name: skill-coloured sparks, still streaked */
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + rand(-0.2, 0.2);
+      const sp = rand(160, 340);
+      g.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rand(0.28, 0.5), max: 0.5, size: rand(2, 3.6),
+        color: col, glow: true, shape: 'spark',
+      });
+    }
   }
 }
 
@@ -5925,6 +6050,16 @@ function render(){
     }
   }
   if(G.damageFlash>0){ctx.fillStyle=`rgba(180,20,20,${FL(G.damageFlash*0.28)})`;ctx.fillRect(0,0,W,H)}
+  if(G.castFlash>0){
+    /* rim flash tinted by the element — the cast reads even in a crowded fight */
+    ctx.save();
+    const fg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.26,W/2,H/2,Math.max(W,H)*0.78);
+    fg.addColorStop(0,'rgba(0,0,0,0)');
+    fg.addColorStop(1,G.castFlashColor||'#ffd54f');
+    ctx.globalAlpha=FL(G.castFlash*0.30);
+    ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
   const hpPct=G.player.hp/G.player.maxHp;
   if(hpPct<0.35&&G.player.hp>0){
     const intensity=(1-hpPct/0.35)*0.55;
@@ -6955,6 +7090,7 @@ function stepWorld(dt){
   G.time+=dt;
   G.shake=Math.max(0,G.shake-dt*45);
   G.damageFlash=Math.max(0,G.damageFlash-dt*2.2);
+  G.castFlash=Math.max(0,(G.castFlash||0)-dt*4.2);
   if(cutscene.active){
     updateCutscene(dt);
     updateParticles(dt,G);updateFx(dt,G);updateTexts(dt,G);updatePortals(dt,G);updateDust(dt,G);
