@@ -131,6 +131,7 @@ function checkAchievements(){
   for (const a of fresh){
     META.ach[a.id] = true;
     try { addToast('🏆 ' + a.name, '#ffd54f', a.desc); } catch(e){}
+    try { sfx.achieve(); } catch(e){}
   }
   if (fresh.length) saveMeta();
   return fresh.length;
@@ -731,6 +732,7 @@ const FEAR = (name, icon, dur, radius, cost, cd, color) => ({
         e.stunT = Math.max(e.stunT||0, d2);
       }
     }
+    try{sfx.freeze()}catch(err){}
     g.fx.push({type:'ring', x:p.x, y:p.y, r:rad, life:.6, max:.6, color});
     g.fx.push({type:'nova', x:p.x, y:p.y, r:rad, life:.6, max:.6, color});
     spawnSkillVfx(g, p, 'nova', p.x, p.y, rad*0.85, color);
@@ -3407,6 +3409,7 @@ function spawnAlly(f,g,silent:any=false){
     ranged:!melee,reach:melee?Math.max(60,C.range||90):0,atkCd:1/Math.max(0.8,C.atkSpeed*0.8),isMoving:false});
   g.fx.push({type:'ring',x:p.x+Math.cos(a)*70,y:p.y+Math.sin(a)*70,r:90,life:.55,max:.55,color:C.accent});
   g.fx.push({type:'ring',x:p.x+Math.cos(a)*70,y:p.y+Math.sin(a)*70,r:50,life:.35,max:.35,color:'#ffffff'});
+  if(!silent)try{sfx.summon()}catch(err){}
   addToast((f.champ?'★ CHAMPION ':'FRIEND ')+'JOINED',C.accent,C.name+' fights beside you!');
 }
 function updateAlly(m,dt,g){
@@ -3527,6 +3530,7 @@ function damageEnemy(e,amount,g,src,opts:any=null){
   e.hp-=amount;e.hitFlash=1;
   vfxSparks(e,crit,src);
   if(crit)sfx.crit();else sfx.hit();
+  if(e.boss)try{sfx.bossHit()}catch(err){}
   if(crit&&src&&src._critNova&&!opts.noNova&&g.time-(src._novaLast||-9)>0.2){
     src._novaLast=g.time;const nv=amount*0.45;
     g.fx.push({type:'ring',x:e.x,y:e.y,r:110,life:.3,max:.3,color:'#ff5c5c'});
@@ -3617,7 +3621,8 @@ function killEnemy(e,g){
     return;
   }
   e.dead=true;g.kills++;
-  if(e.boss){ markCodex(e.bossKey,'kill'); }
+  if(e.boss){ markCodex(e.bossKey,'kill'); try{sfx.bossdown()}catch(err){} }
+  else if(e.elite){ try{sfx.elite()}catch(err){} }
   if(e.boss && g.player){ try{ grantBossRelic(g, e.bossKey); }catch(err){} }
   if(e.boss && g.rush && !e._rushCounted){
     e._rushCounted=true;
@@ -3710,11 +3715,13 @@ function damagePlayer(amount,g,kind,attacker:any=null){
   if(p._shieldT>0&&p._shieldAmt>0){
     const absorbed=Math.min(p._shieldAmt,amount);
     p._shieldAmt-=absorbed;amount-=absorbed;
+    try{sfx.shield()}catch(err){}
     if(p._shieldAmt<=0){p._shieldT=0;p._shieldAmt=0}
     g.texts.push({x:p.x+rand(-8,8),y:p.y-p.r-8,vy:-55,life:.7,max:.7,spawn:.7,text:'-'+absorbed,color:'#7fd4ff',size:15});
     if(amount<=0)return;
   }
   if(p._reflectT>0){
+    try{sfx.shield()}catch(err){}
     const reflectDmg=amount*0.5;
     for(const e of g.enemies){
       if(e.dead)continue;
@@ -3989,6 +3996,7 @@ function endBossRush(g){
 
 function startWave(g){
   g.wave++;
+  try{sfx.wave()}catch(err){}
   refreshShopStock(g);
   let biome=getBiomeForWave(g.wave);
   if(g.rush){
@@ -4003,6 +4011,7 @@ function startWave(g){
   const willCutscene = g.rush ? false : (isBossWave(g.wave) && !!CSC && !(g._cutscenesPlayed && g._cutscenesPlayed[CSC[0]]));
   if(biome.key!==g.lastBiomeKey){
     g.lastBiomeKey=biome.key;
+    try{sfx.portal()}catch(err){}
     setFloorForBiome(biome.key);
     respawnDustForBiome(biome.key);
     /* the door wipe and the cinematic both introduce the realm — running both
@@ -4818,7 +4827,9 @@ function updateHUD(g){
   document.getElementById('enText').textContent=Math.floor(p.energy);
   document.getElementById('xpFill').style.width=clamp(p.xp/p.xpNext,0,1)*100+'%';
   document.getElementById('lvl').textContent='Lv '+p.level;
-  document.getElementById('waveTxt').textContent=tr('Wave')+' '+g.wave+(g.endless?' ∞':'');
+  const _wt=document.getElementById('waveTxt');
+  const _wv=tr('Wave')+' '+g.wave+(g.endless?' ∞':'');
+  if(_wt&&_wt.textContent!==_wv){_wt.textContent=_wv;_wt.classList.remove('pop');void _wt.offsetWidth;_wt.classList.add('pop')}
   document.getElementById('killTxt').textContent=g.kills+' '+tr('kills');
   const chipEl=document.getElementById('titleChip');
   if(chipEl){
@@ -7343,7 +7354,7 @@ function gameOver(){
   if(!G)return;
   G.running=false;
   closeUpgradePanel();
-  sfx.death();
+  sfx.death(); try{sfx.defeat()}catch(err){}
   recordBestRun(G);
   hideSkillTooltip();hideTreeTooltip();
   const p=G.player;
