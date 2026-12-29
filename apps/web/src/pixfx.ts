@@ -74,46 +74,46 @@ import * as ArcaneMissiles from './pixelfx/fx/arcane/arcane-missiles.js';
    scale is tuned for this game's world units (enemies ~r 10-30); cooldowns keep
    frequent events (hits, coins) from flooding the pool. */
 const REG = {
-  'hit-spark':       [HitSpark,       0.55, 70],
-  'crit-hit':        [CritHit,        0.75, 120],
-  'ground-slam':     [GroundSlam,     0.90, 250],
-  'big-explosion':   [BigExplosion,   1.10, 300],
-  'small-explosion': [SmallExplosion, 0.80, 200],
-  'implosion':       [Implosion,      0.80, 200],
-  'fire-ring':       [FireRing,       0.85, 150],
-  'flame-pillar':    [FlamePillar,    0.85, 250],
-  'meteor':          [Meteor,         1.00, 400],
-  'frost-nova':      [FrostNova,      0.90, 150],
-  'ice-shatter':     [IceShatter,     0.80, 150],
-  'freeze':          [Freeze,         0.80, 300],
-  'chain-lightning': [ChainLightning, 0.85, 150],
-  'lightning-strike':[LightningStrike,0.90, 250],
-  'holy-pillar':     [HolyPillar,     0.85, 200],
-  'smite':           [Smite,          0.85, 250],
-  'heal':            [Heal,           0.75, 250],
-  'dark-explosion':  [DarkExplosion,  1.00, 300],
-  'curse':           [Curse,          0.85, 250],
-  'shadow-tendrils': [ShadowTendrils, 0.85, 250],
-  'life-steal':      [LifeSteal,      0.80, 250],
-  'earth-spike':     [EarthSpike,     0.85, 200],
-  'quake':           [Quake,          1.00, 350],
-  'spore-burst':     [SporeBurst,     0.85, 200],
-  'double-slash':    [DoubleSlash,    0.70, 120],
-  'spin-slash':      [SpinSlash,      0.70, 120],
-  'heavy-cleave':    [HeavyCleave,    0.80, 150],
-  'hammer-smash':    [HammerSmash,    0.85, 200],
-  'poof':            [Poof,           0.50, 90],
-  'disintegrate':    [Disintegrate,   0.65, 150],
-  'shatter-death':   [ShatterDeath,   0.75, 150],
-  'soul-rise':       [SoulRise,       0.55, 400],
-  'spawn-portal':    [SpawnPortal,    0.95, 200],
-  'summon-rise':     [SummonRise,     0.85, 200],
-  'collect-burst':   [CollectBurst,   0.45, 180],
-  'chest-open':      [ChestOpen,      0.70, 300],
-  'level-up':        [LevelUp,        0.70, 300],
-  'achievement':     [Achievement,    0.80, 500],
-  'confetti':        [Confetti,       0.70, 400],
-  'exclamation':     [Exclamation,    0.80, 400],
+  'hit-spark':       [HitSpark,       0.80, 70],
+  'crit-hit':        [CritHit,        1.05, 120],
+  'ground-slam':     [GroundSlam,     1.00, 250],
+  'big-explosion':   [BigExplosion,   1.35, 300],
+  'small-explosion': [SmallExplosion, 1.00, 200],
+  'implosion':       [Implosion,      1.00, 200],
+  'fire-ring':       [FireRing,       1.05, 150],
+  'flame-pillar':    [FlamePillar,    1.05, 250],
+  'meteor':          [Meteor,         1.20, 400],
+  'frost-nova':      [FrostNova,      1.10, 150],
+  'ice-shatter':     [IceShatter,     1.00, 150],
+  'freeze':          [Freeze,         1.00, 300],
+  'chain-lightning': [ChainLightning, 1.05, 150],
+  'lightning-strike':[LightningStrike,1.10, 250],
+  'holy-pillar':     [HolyPillar,     1.05, 200],
+  'smite':           [Smite,          1.05, 250],
+  'heal':            [Heal,           0.95, 250],
+  'dark-explosion':  [DarkExplosion,  1.20, 300],
+  'curse':           [Curse,          1.05, 250],
+  'shadow-tendrils': [ShadowTendrils, 1.05, 250],
+  'life-steal':      [LifeSteal,      1.00, 250],
+  'earth-spike':     [EarthSpike,     1.05, 200],
+  'quake':           [Quake,          1.20, 350],
+  'spore-burst':     [SporeBurst,     1.05, 200],
+  'double-slash':    [DoubleSlash,    0.90, 120],
+  'spin-slash':      [SpinSlash,      0.90, 120],
+  'heavy-cleave':    [HeavyCleave,    1.00, 150],
+  'hammer-smash':    [HammerSmash,    1.05, 200],
+  'poof':            [Poof,           0.70, 90],
+  'disintegrate':    [Disintegrate,   0.85, 150],
+  'shatter-death':   [ShatterDeath,   0.95, 150],
+  'soul-rise':       [SoulRise,       0.70, 400],
+  'spawn-portal':    [SpawnPortal,    1.20, 200],
+  'summon-rise':     [SummonRise,     1.05, 200],
+  'collect-burst':   [CollectBurst,   0.60, 180],
+  'chest-open':      [ChestOpen,      0.90, 300],
+  'level-up':        [LevelUp,        0.90, 300],
+  'achievement':     [Achievement,    1.00, 500],
+  'confetti':        [Confetti,       0.90, 400],
+  'exclamation':     [Exclamation,    1.00, 400],
   'slash-wipe':      [SlashWipe,      1.00, 400],
   'pixel-dissolve':  [PixelDissolve,  1.00, 400],
   'iris':            [Iris,           1.00, 400],
@@ -124,8 +124,8 @@ const REG = {
   'snow':            [Snow,           1.00, 0],
   'blizzard':        [Blizzard,       1.00, 0],
   'drip':            [Drip,           1.00, 0],
-  'mana-burst':      [ManaBurst,      0.85, 150],
-  'arcane-missiles': [ArcaneMissiles, 0.85, 200],
+  'mana-burst':      [ManaBurst,      1.05, 150],
+  'arcane-missiles': [ArcaneMissiles, 1.05, 200],
 } as const;
 
 /* 7-step color ramp dark -> base -> hot -> white, shaped like the effects' own
@@ -138,6 +138,7 @@ export function ramp(c) {
 /* ambient weather per realm biome key (screen-space loops, subtle alpha so the
    darkness pass and HUD stay readable) */
 const AMBIENT = {
+  menu:      ['fireflies', { alpha: 0.55, palette: ramp('#ffcf7a') }],
   crypt:     ['fog',       { alpha: 0.42, palette: ramp('#3a3348') }],
   caverns:   ['drip',      { alpha: 0.50 }],
   frost:     ['snow',      { alpha: 0.50 }],
@@ -152,6 +153,7 @@ class Pool {
   cap = 26;
   act = [];      // active instances (world + screen + ambient)
   amb = null;    // current ambient instance ref
+  ambKey = null; // which ambient is set (menu / biome key)
   cool = {};     // name -> earliest spawn time (ms)
 
   spawn(name, x, y, o = {}) {
@@ -241,8 +243,8 @@ class Pool {
       if (this.amb) {
         const i = this.act.indexOf(this.amb);
         if (i >= 0) this.act.splice(i, 1);
-        this.amb = null;
       }
+      this.amb = null; this.ambKey = null;
     } catch (e) {}
   }
 
@@ -254,11 +256,12 @@ class Pool {
       const o = { mode: 'screen', amb: true, cd: 0, force: true, ...m[1] };
       const savedCap = this.cap; this.cap = Math.max(this.cap, this.act.length + 1);
       this.amb = this.spawn(m[0], 0, 0, o);
+      this.ambKey = biomeKey;
       this.cap = savedCap;
     } catch (e) {}
   }
 
-  reset() { try { this.act.length = 0; this.amb = null; this.cool = {}; } catch (e) {} }
+  reset() { try { this.act.length = 0; this.amb = null; this.ambKey = null; this.cool = {}; } catch (e) {} }
 }
 
 export const Pfx = new Pool();

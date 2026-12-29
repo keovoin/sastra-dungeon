@@ -4024,6 +4024,9 @@ function startWave(g){
     setFloorForBiome(biome.key);
     respawnDustForBiome(biome.key);
     try{Pfx.setAmbient(biome.key)}catch(err){}
+    /* realm-entry dissolve (canvas layer under the DOM door wipe); boss waves keep
+       their cinematic clean */
+    if(!isBossWave(g.wave))try{Pfx.spawn('pixel-dissolve',0,0,{mode:'screen',cd:0,force:true,alpha:0.85})}catch(err){}
     /* the door wipe and the cinematic both introduce the realm — running both
        puts stone panels over the intro's first two seconds */
     if(!willCutscene) g.realmWipe={t:0,name:biome.name,sub:'REALM '+(BIOMES.indexOf(biome)+1)+' OF '+BIOMES.length};
@@ -5797,6 +5800,9 @@ function render(){
       ctx.drawImage(bg,(W-dw)/2+drift,(H-dh)/2,dw,dh);
       ctx.restore();
     }
+    /* menu ambience: golden fireflies drift over the temple backdrop (pixelfx) */
+    try{if(Pfx.ambKey!=='menu')Pfx.setAmbient('menu')}catch(e){}
+    try{Pfx.drawScreen(ctx,W,H)}catch(e){}
     return}
   const shakeX=G.shake>0?rand(-SHK(G.shake),SHK(G.shake)):0;
   const shakeY=G.shake>0?rand(-SHK(G.shake),SHK(G.shake)):0;
