@@ -5800,10 +5800,20 @@ function render(){
       ctx.drawImage(bg,(W-dw)/2+drift,(H-dh)/2,dw,dh);
       ctx.restore();
     }
-    /* menu ambience: golden fireflies drift over the temple backdrop (pixelfx) */
-    try{if(Pfx.ambKey!=='menu')Pfx.setAmbient('menu')}catch(e){}
-    try{Pfx.drawScreen(ctx,W,H)}catch(e){}
+    /* menu ambience: golden fireflies drift over the page. The menu is DOM stacked
+       over the canvas, so they render on a dedicated overlay canvas above page
+       content (z 45) but below modals/toasts (z 100+). */
+    try{
+      if(Pfx.ambKey!=='menu')Pfx.setAmbient('menu');
+      let ov=document.getElementById('pfxOv');
+      if(!ov){ov=document.createElement('canvas');ov.id='pfxOv';ov.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:45';document.body.appendChild(ov)}
+      if(ov.width!==window.innerWidth||ov.height!==window.innerHeight){ov.width=window.innerWidth;ov.height=window.innerHeight}
+      ov.style.display='';
+      const octx=ov.getContext('2d');octx.clearRect(0,0,ov.width,ov.height);
+      Pfx.drawScreen(octx,ov.width,ov.height);
+    }catch(e){}
     return}
+  try{const _ov=document.getElementById('pfxOv');if(_ov&&_ov.style.display!=='none')_ov.style.display='none'}catch(e){}
   const shakeX=G.shake>0?rand(-SHK(G.shake),SHK(G.shake)):0;
   const shakeY=G.shake>0?rand(-SHK(G.shake),SHK(G.shake)):0;
   ctx.save();
