@@ -395,8 +395,10 @@ const K = (name, icon, cost, cd, color) => ({
     const a = Math.atan2(w.y-p.y, w.x-p.x), d = Math.min(dist(p, w), 420 + (lvl-1)*35);
     g.fx.push({type:'ring', x:p.x, y:p.y, r:55, life:.32, max:.32, color});
     spawnSkillVfx(g, p, 'nova', p.x, p.y, 65, color);
+    const bx=p.x, by=p.y;   /* blink origin, before the teleport moves us */
     p.x = clamp(p.x+Math.cos(a)*d, 30, WORLD.w-30);
     p.y = clamp(p.y+Math.sin(a)*d, 30, WORLD.h-30);
+    try{Pfx.spawn('blink-out',bx,by-12,{scale:0.85,force:true});Pfx.spawn('blink-in',p.x,p.y-12,{scale:0.85,force:true});}catch(e){}
     p.moveTarget = null; p.invuln = Math.max(p.invuln, 0.25 + (lvl-1)*0.06);
     g.fx.push({type:'ring', x:p.x, y:p.y, r:70, life:.38, max:.38, color});
     spawnSkillVfx(g, p, 'pillar', p.x, p.y, 75, color);
@@ -5645,11 +5647,37 @@ function vfxSkillElement(p, s) {
        without needing a bigger element-specific effect */
     g.fx.push({ type: 'boom', x, y, r: 30 + lvl * 5, life: 0.2, max: 0.2, color: '#ffffff' });
     /* pixelfx silhouette per element — the rings/particles above stay, this adds
-       a recognised shape (nova, pillar, chain...) so casts read at a glance */
+       a recognised shape (nova, pillar, chain...) so casts read at a glance.
+       When the skill's kindTag maps to a full MOVE recipe (charge -> flight ->
+       impact, aimed at the nearest enemy in the facing cone), the recipe wins
+       and the generic single is skipped so casts don't double up. */
+    let pfxPlayed = false;
+    try{
+      const kt = s.kindTag || '';
+      let tgt = null, bd = 460;
+      for (const e of g.enemies) {
+        if (e.dead) continue;
+        const d = dist(p, e);
+        if (d < bd) { const aa = Math.atan2(e.y - p.y, e.x - p.x); if (Math.abs(angDiff(aa, p.facing)) < 1.25) { bd = d; tgt = e; } }
+      }
+      const tx = tgt ? tgt.x : p.x + Math.cos(p.facing) * 300;
+      const ty = tgt ? tgt.y : p.y + Math.sin(p.facing) * 300;
+      const RMAP = {
+        'Projectile': el === 'fire' ? 'fireball-throw' : el === 'frost' ? 'ice-lance-throw' : el === 'storm' ? 'lightning-call' : el === 'holy' ? 'holy-smite' : 'bolt-shot',
+        'Volley Fan': 'volley', 'Melee Arts': 'sword-combo',
+        'Tempo Dash': 'dash-strike', 'Phantom Ambush': 'dash-strike', 'Garuda Leap': 'dash-strike',
+        'Indra Lightning': 'lightning-call', 'Ritual Detonation': 'meteor-call', 'Celestial Rain': 'meteor-call',
+        'Yantra Trap': 'earth-stomp', 'Consecrated Ground': 'earth-stomp', 'Linga Totem': 'earth-stomp',
+        'Prana Beam': 'bolt-shot', 'Bayon Gaze': 'bolt-shot', 'Naga Seeker': 'arrow-shot', 'Chakram Vortex': 'volley',
+      };
+      const R = RMAP[kt];
+      if (R) { Pfx.play(R, x, y - 12, tx, ty); pfxPlayed = true; }
+      else if (kt === 'Summon Guardian') { Pfx.spawn('summon-rise', x, y - 10, { scale: 0.9, maxT: 1.6, force: true }); pfxPlayed = true; }
+    } catch (err) {}
     try{
       const PE={fire:'fire-ring',frost:'frost-nova',storm:'chain-lightning',holy:'holy-pillar',blood:'life-steal',bone:'curse',shadow:'shadow-tendrils',nature:'spore-burst',stone:'earth-spike',arcane:'mana-burst',wind:'spin-slash',blade:'double-slash'};
       const nm=PE[el];
-      if(nm)Pfx.spawn(nm, x, y-12, {scale:0.95, maxT:1.6});
+      if(nm&&!pfxPlayed)Pfx.spawn(nm, x, y-12, {scale:0.95, maxT:1.6});
       if(el==='storm')try{sfx.thunder()}catch(e2){}
       if(el==='stone')try{sfx.quake()}catch(e2){}
     }catch(err){}

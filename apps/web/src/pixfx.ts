@@ -69,6 +69,21 @@ import * as Blizzard       from './pixelfx/fx/weather/blizzard.js';
 import * as Drip           from './pixelfx/fx/water/drip.js';
 import * as ManaBurst      from './pixelfx/fx/arcane/mana-burst.js';
 import * as ArcaneMissiles from './pixelfx/fx/arcane/arcane-missiles.js';
+/* move-chain parts (the 12 catalog moves, rebuilt as in-game timelines) */
+import * as SpellCharge    from './pixelfx/fx/arcane/spell-charge.js';
+import * as Fireball       from './pixelfx/fx/fire/fireball.js';
+import * as IceLance       from './pixelfx/fx/ice/ice-lance.js';
+import * as Arrow          from './pixelfx/fx/projectiles/arrow.js';
+import * as BulletTracer   from './pixelfx/fx/projectiles/bullet-tracer.js';
+import * as BulletImpact   from './pixelfx/fx/impacts/bullet-impact.js';
+import * as MuzzlePistol   from './pixelfx/fx/projectiles/muzzle-pistol.js';
+import * as Rocket         from './pixelfx/fx/projectiles/rocket.js';
+import * as SwordSlash     from './pixelfx/fx/melee/sword-slash.js';
+import * as MagicCircle    from './pixelfx/fx/arcane/magic-circle-cast.js';
+import * as SnowflakeBurst from './pixelfx/fx/ice/snowflake-burst.js';
+import * as ChargeUp       from './pixelfx/fx/lightning/charge-up.js';
+import * as BlinkIn        from './pixelfx/fx/arcane/blink-in.js';
+import * as BlinkOut       from './pixelfx/fx/arcane/blink-out.js';
 
 /* registry: name -> [module, default world scale per effect-px, cooldown ms]
    scale is tuned for this game's world units (enemies ~r 10-30); cooldowns keep
@@ -126,7 +141,91 @@ const REG = {
   'drip':            [Drip,           1.00, 0],
   'mana-burst':      [ManaBurst,      1.05, 150],
   'arcane-missiles': [ArcaneMissiles, 1.05, 200],
+  'spell-charge':    [SpellCharge,    0.60, 400],
+  'fireball':        [Fireball,       0.75, 250],
+  'ice-lance':       [IceLance,       0.70, 250],
+  'arrow':           [Arrow,          0.60, 200],
+  'bullet-tracer':   [BulletTracer,   0.60, 150],
+  'bullet-impact':   [BulletImpact,   0.75, 150],
+  'muzzle-pistol':   [MuzzlePistol,   0.55, 200],
+  'rocket':          [Rocket,         0.70, 300],
+  'sword-slash':     [SwordSlash,     0.80, 150],
+  'magic-circle':    [MagicCircle,    0.90, 400],
+  'snowflake-burst': [SnowflakeBurst, 0.90, 200],
+  'charge-up':       [ChargeUp,       0.60, 400],
+  'blink-in':        [BlinkIn,        0.80, 200],
+  'blink-out':       [BlinkOut,       0.80, 200],
 } as const;
+
+/* ---- move recipes: the pixelfx "moves" catalog rebuilt as game timelines.
+   Steps fire on a scheduler (t seconds after cast). A step with `mv` travels
+   src->tgt over `mv` seconds (moving instance), then the impact step lands at
+   the target — charge, flight, blast: the same shape as the gallery moves,
+   rotated to this game's top-down aim. */
+const RECIPES = {
+  'fireball-throw': [
+    { t: 0,    fx: 'spell-charge',    base: 'src', o: { maxT: 0.5,  scale: 0.5,  palette: ramp('#ff7a1a') } },
+    { t: 0.42, fx: 'fireball',        base: 'src', mv: 0.42, o: { scale: 0.7,  maxT: 0.5 } },
+    { t: 0.86, fx: 'small-explosion', base: 'tgt', o: { scale: 0.95, maxT: 1.4 } },
+  ],
+  'ice-lance-throw': [
+    { t: 0,    fx: 'spell-charge',    base: 'src', o: { maxT: 0.45, scale: 0.5,  palette: ramp('#7fd4ff') } },
+    { t: 0.38, fx: 'ice-lance',       base: 'src', mv: 0.45, o: { scale: 0.65, maxT: 0.52 } },
+    { t: 0.85, fx: 'snowflake-burst', base: 'tgt', o: { scale: 0.9,  maxT: 1.4 } },
+  ],
+  'arrow-shot': [
+    { t: 0.04, fx: 'arrow',           base: 'src', mv: 0.3,  o: { scale: 0.55, maxT: 0.36 } },
+    { t: 0.36, fx: 'bullet-impact',   base: 'tgt', o: { scale: 0.7 } },
+  ],
+  'bolt-shot': [
+    { t: 0,    fx: 'muzzle-pistol',   base: 'src', ox: 14, oy: -6, o: { scale: 0.5, maxT: 0.3 } },
+    { t: 0.06, fx: 'bullet-tracer',   base: 'src', mv: 0.26, o: { scale: 0.55, maxT: 0.32 } },
+    { t: 0.34, fx: 'bullet-impact',   base: 'tgt', o: { scale: 0.7 } },
+  ],
+  'volley': [
+    { t: 0,    fx: 'muzzle-pistol',   base: 'src', ox: 14, oy: -6, o: { scale: 0.5, maxT: 0.3 } },
+    { t: 0.05, fx: 'bullet-tracer',   base: 'src', mv: 0.26, o: { scale: 0.55, maxT: 0.32 } },
+    { t: 0.17, fx: 'bullet-tracer',   base: 'src', mv: 0.26, o: { scale: 0.55, maxT: 0.32 } },
+    { t: 0.33, fx: 'bullet-impact',   base: 'tgt', o: { scale: 0.75 } },
+    { t: 0.45, fx: 'bullet-impact',   base: 'tgt', ox: 16, oy: 10, o: { scale: 0.6 } },
+  ],
+  'rocket-launcher': [
+    { t: 0,    fx: 'muzzle-pistol',   base: 'src', ox: 16, oy: -8, o: { scale: 0.6, maxT: 0.35 } },
+    { t: 0.08, fx: 'rocket',          base: 'src', mv: 0.6, o: { scale: 0.7, maxT: 0.66 } },
+    { t: 0.7,  fx: 'big-explosion',   base: 'tgt', o: { scale: 1.1,  maxT: 1.8 } },
+  ],
+  'meteor-call': [
+    { t: 0,    fx: 'magic-circle',    base: 'tgt', o: { scale: 0.9,  maxT: 1.1 } },
+    { t: 0.95, fx: 'meteor',          base: 'tgt', o: { scale: 1.15, maxT: 3.2 } },
+  ],
+  'holy-smite': [
+    { t: 0,    fx: 'spell-charge',    base: 'src', o: { maxT: 0.4, scale: 0.5, palette: ramp('#ffe26b') } },
+    { t: 0.42, fx: 'smite',           base: 'tgt', o: { scale: 0.95, maxT: 1.6 } },
+  ],
+  'lightning-call': [
+    { t: 0,   fx: 'charge-up',         base: 'src', o: { maxT: 0.5, scale: 0.5 } },
+    { t: 0.5, fx: 'lightning-strike',  base: 'tgt', o: { scale: 1.0,  maxT: 1.5 } },
+  ],
+  'earth-stomp': [
+    { t: 0.05, fx: 'ground-slam',     base: 'src', o: { scale: 0.9, maxT: 1.4 } },
+    { t: 0.3,  fx: 'earth-spike',     base: 'tgt', o: { scale: 0.8, maxT: 1.5 } },
+    { t: 0.42, fx: 'earth-spike',     base: 'tgt', ox: 22, oy: 12, o: { scale: 0.7, maxT: 1.5 } },
+  ],
+  'ground-pound': [
+    { t: 0.1,  fx: 'ground-slam',     base: 'src', o: { scale: 1.15, maxT: 1.6 } },
+    { t: 0.35, fx: 'earth-spike',     base: 'tgt', o: { scale: 0.85, maxT: 1.5 } },
+  ],
+  'sword-combo': [
+    { t: 0,    fx: 'sword-slash',     base: 'tgt', o: { scale: 0.8,  maxT: 1.0 } },
+    { t: 0.2,  fx: 'double-slash',    base: 'tgt', ox: 20, oy: -8, o: { scale: 0.75, maxT: 1.0 } },
+    { t: 0.42, fx: 'heavy-cleave',    base: 'tgt', o: { scale: 0.9,  maxT: 1.2 } },
+  ],
+  'dash-strike': [
+    { t: 0,    fx: 'poof',            base: 'src', o: { scale: 0.55, maxT: 0.9 } },
+    { t: 0.16, fx: 'spin-slash',      base: 'mid', o: { scale: 0.7 } },
+    { t: 0.3,  fx: 'crit-hit',        base: 'tgt', o: { scale: 0.9 } },
+  ],
+};
 
 /* 7-step color ramp dark -> base -> hot -> white, shaped like the effects' own
    default palettes. Pass the result as opts.palette to re-skin an effect per element. */
@@ -155,6 +254,7 @@ class Pool {
   amb = null;    // current ambient instance ref
   ambKey = null; // which ambient is set (menu / biome key)
   cool = {};     // name -> earliest spawn time (ms)
+  seq = [];      // scheduled move-chain steps {t, fn}
 
   spawn(name, x, y, o = {}) {
     try {
@@ -190,6 +290,7 @@ class Pool {
         maxT: o.maxT !== undefined ? o.maxT : (meta.loop ? Infinity : (meta.duration || 1)),
         alpha: o.alpha !== undefined ? o.alpha : 1,
         amb: !!o.amb,
+        mv: o.mv || null,   // {x0,y0,x1,y1,dur} flight path (move chains)
       };
       this.act.push(rec);
       return rec;
@@ -198,9 +299,22 @@ class Pool {
 
   tick(dt) {
     try {
+      /* move-chain scheduler: fire steps whose time has come */
+      for (let i = this.seq.length - 1; i >= 0; i--) {
+        const s = this.seq[i];
+        s.t -= dt;
+        if (s.t <= 0) { this.seq.splice(i, 1); try { s.fn(); } catch (e) {} }
+      }
       for (let i = this.act.length - 1; i >= 0; i--) {
         const a = this.act[i];
         a.age += dt;
+        /* flight steps glide src->tgt; they park at the target until maxT fades them */
+        if (a.mv) {
+          const u = a.mv.dur > 0 ? Math.min(1, a.age / a.mv.dur) : 1;
+          a.x = a.mv.x0 + (a.mv.x1 - a.mv.x0) * u;
+          a.y = a.mv.y0 + (a.mv.y1 - a.mv.y0) * u;
+          if (u >= 1) a.mv = null;
+        }
         if (!a.stopped && a.maxT < Infinity && a.age >= a.maxT) { a.inst.stop(); a.stopped = true; }
         a.inst.update(dt);
         if (a.inst.done()) { this.act.splice(i, 1); if (a.amb && this.amb === a) this.amb = null; continue; }
@@ -261,7 +375,27 @@ class Pool {
     } catch (e) {}
   }
 
-  reset() { try { this.act.length = 0; this.amb = null; this.ambKey = null; this.cool = {}; } catch (e) {} }
+  /* play a move recipe: charge -> flight -> impact, aimed src->tgt.
+     Mirrors the pixelfx "moves" catalog (fireball throw, meteor call, holy smite,
+     sword combo…) rebuilt for top-down aim. Every step is scheduled, so a cast
+     costs nothing until its moment and the pool cap still applies. */
+  play(recipe, x, y, tx, ty) {
+    try {
+      const steps = RECIPES[recipe];
+      if (!steps || !this.enabled) return;
+      for (const st of steps) {
+        const ox = st.ox || 0, oy = st.oy || 0;
+        const bx = st.base === 'tgt' ? tx + ox : st.base === 'mid' ? (x + tx) / 2 + ox : x + ox;
+        const by = st.base === 'tgt' ? ty + oy : st.base === 'mid' ? (y + ty) / 2 + oy : y + oy;
+        const so = { ...st.o, force: true };
+        if (st.mv) so.mv = { x0: bx, y0: by, x1: tx + ox, y1: ty + oy, dur: st.mv };
+        const fx = st.fx;
+        this.seq.push({ t: st.t, fn: () => { this.spawn(fx, bx, by, so); } });
+      }
+    } catch (e) {}
+  }
+
+  reset() { try { this.act.length = 0; this.seq.length = 0; this.amb = null; this.ambKey = null; this.cool = {}; } catch (e) {} }
 }
 
 export const Pfx = new Pool();
