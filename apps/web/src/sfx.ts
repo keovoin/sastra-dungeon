@@ -236,6 +236,30 @@ export const sfx = {
     noise(0.4, 0.1, 300, 'lowpass', 0.04, 0.5);
     thump(65, 0.4, 0.14);
   },
+  /* --- pixelfx-matched cues (same synth vocabulary as above) --- */
+  shatter() {
+    if (!ready() || !gate('shatter', 120)) return;
+    noise(0.2, 0.13, 4200, 'highpass', 0, 0.2, 1.4);
+    tone(2600, 700, 0.14, 0.07, 'triangle', 0.01, 0.25);
+    tone(1800, 500, 0.1, 0.05, 'square', 0.05, 0.2);
+  },
+  quake() {
+    if (!ready() || !gate('quake', 300)) return;
+    thump(44, 0.6, 0.24);
+    noise(0.55, 0.1, 160, 'lowpass', 0.02, 0.35);
+    thump(58, 0.32, 0.12, 0.16);
+  },
+  thunder() {
+    if (!ready() || !gate('thunder', 350)) return;
+    noise(0.09, 0.26, 2400, 'bandpass', 0, 0.3, 1.6);
+    tone(120, 42, 0.6, 0.14, 'sine', 0.04, 0.4);
+    noise(0.9, 0.07, 260, 'lowpass', 0.12, 0.45);
+  },
+  poof() {
+    if (!ready() || !gate('poof', 90)) return;
+    noise(0.16, 0.08, 850, 'lowpass', 0, 0.15);
+    tone(480, 170, 0.13, 0.045, 'sine', 0.01, 0.2);
+  },
 };
 export function sfxIsOff() { return off }
 export function sfxSetVolume(v: number) {

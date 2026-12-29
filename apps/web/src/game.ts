@@ -1,5 +1,6 @@
 // @ts-nocheck — 1:1 port of the prototype main script (JS semantics kept; typed in a later pass).
 import { setErrorContext, readErrors, clearErrors } from './telemetry';
+import { Pfx, ramp } from './pixfx';
 import { RELIC_DEFS, relicMods, relicById, relicOptions, sanitizeRelics } from './relics';
 import { BIOMES, ENEMY_TYPES, ENEMY_LORE, BOSS_TYPES, BOSS_TAUNTS, HAZ_DEF } from './world';
 import { ATTR_DEFS, emptyUpg } from './upgrades';
@@ -132,6 +133,7 @@ function checkAchievements(){
     META.ach[a.id] = true;
     try { addToast('🏆 ' + a.name, '#ffd54f', a.desc); } catch(e){}
     try { sfx.achieve(); } catch(e){}
+    try { Pfx.spawn('achievement',0,0,{mode:'screen',maxT:2.6,alpha:0.9,force:true}); } catch(e){}
   }
   if (fresh.length) saveMeta();
   return fresh.length;
@@ -186,6 +188,7 @@ function applySettings(){
   try{(window as any).SD_MUSIC_VOL=SETTINGS.musicVol}catch(e){}
   try{sfxSetVolume(SETTINGS.sfxVol)}catch(e){}
   try{GFX.shadows=SETTINGS.vfx;GFX.sparks=SETTINGS.vfx}catch(e){}
+  try{Pfx.enabled=SETTINGS.vfx;if(!SETTINGS.vfx)Pfx.reset()}catch(e){}
   applyColorProfile(SETTINGS.profile);
 }
 /* Colour assistance: these are display filters for the canvas, not a simulation
@@ -3590,6 +3593,7 @@ function updateOrbs(dt,g){
     if(d<26){
       if(o.kind==='xp'){gainXP(o.amount,g);sfx.xp();}
       else{p.gold=(p.gold||0)+o.amount;sfx.coin();
+        try{Pfx.spawn('collect-burst',p.x,p.y-8,{scale:0.45,palette:ramp('#ffd54f')});}catch(err){}
         g.texts.push({x:p.x+rand(-10,10),y:p.y-p.r-10,vy:-55,life:.7,max:.7,spawn:.7,text:'+'+o.amount+'g',color:'#ffd54f',size:12});}
       g.orbs.splice(i,1);
     }
@@ -3621,8 +3625,12 @@ function killEnemy(e,g){
     return;
   }
   e.dead=true;g.kills++;
+  try{
+    Pfx.spawn(e.boss?'big-explosion':(e.elite?'shatter-death':'poof'), e.x, e.y-e.r*0.4, {scale:e.boss?1.5:(e.elite?1:0.8), force:e.boss||e.elite});
+    if(!e.boss&&!e.elite){ if(rng()<0.35)Pfx.spawn('soul-rise',e.x,e.y-e.r*0.5,{scale:0.55}); try{sfx.poof()}catch(err){} }
+  }catch(err){}
   if(e.boss){ markCodex(e.bossKey,'kill'); try{sfx.bossdown()}catch(err){} }
-  else if(e.elite){ try{sfx.elite()}catch(err){} }
+  else if(e.elite){ try{sfx.elite()}catch(err){} try{sfx.shatter()}catch(err){} }
   if(e.boss && g.player){ try{ grantBossRelic(g, e.bossKey); }catch(err){} }
   if(e.boss && g.rush && !e._rushCounted){
     e._rushCounted=true;
@@ -3751,6 +3759,7 @@ function gainXP(amount,g){
   let ups=0;
   while(p.xp>=p.xpNext){
     sfx.levelup();
+    try{Pfx.spawn('level-up',p.x,p.y-26,{scale:0.85,force:true});Pfx.spawn('confetti',p.x,p.y-36,{scale:0.7,maxT:2.6});}catch(err){}
     p.xp-=p.xpNext;p.level++;ups++;
     p.xpNext=Math.round(p.xpNext*1.12);   /* was 1.18 — levels stalled by wave 30 */
     p.baseStats.maxHp+=14;p.baseStats.dmg+=2.2;p.baseStats.energyRegen+=0.4;
@@ -4014,6 +4023,7 @@ function startWave(g){
     try{sfx.portal()}catch(err){}
     setFloorForBiome(biome.key);
     respawnDustForBiome(biome.key);
+    try{Pfx.setAmbient(biome.key)}catch(err){}
     /* the door wipe and the cinematic both introduce the realm — running both
        puts stone panels over the intro's first two seconds */
     if(!willCutscene) g.realmWipe={t:0,name:biome.name,sub:'REALM '+(BIOMES.indexOf(biome)+1)+' OF '+BIOMES.length};
@@ -4126,11 +4136,13 @@ function spawnEnemy(type,g,forcedX:any=null,forcedY:any=null){
     else {e.speed=Math.round(e.speed*1.45);e.affixColor='#ffb040'}
   }
   g.enemies.push(e);
+  try{Pfx.spawn(isBossSpawn?'spawn-portal':(isEliteSpawn?'summon-rise':'poof'), e.x, e.y-(e.r||10)*0.4, {scale:isBossSpawn?1.6:(isEliteSpawn?1.1:0.7), force:isBossSpawn||isEliteSpawn});}catch(err){}
   if(isBossSpawn){e.maxHp*=1.5;e.hp=e.maxHp;g.shake=12;sfx.boss();}
   if(e.boss)g.fx.push({type:'summon',x:e.x,y:e.y,s:1.7,life:1.5,max:1.5});
 }
 function spawnEnemyAt(type,g,x,y,hpScale){
   const t=ENEMY_TYPES[type];if(!t)return;
+  try{Pfx.spawn('poof',x,y-6,{scale:0.7});}catch(err){}
   const scale=hpScale||1;
   g.enemies.push({type,x,y,r:t.r,
     maxHp:Math.round(t.hp*(1+g.wave*0.16)*scale),hp:Math.round(t.hp*(1+g.wave*0.16)*scale),
@@ -4628,6 +4640,7 @@ function updateLoot(dt,g){
       }
       p.inventory.push(it);g.loot.splice(i,1);
       sfx.loot();
+      try{Pfx.spawn('collect-burst',it.x,it.y,{scale:0.6,palette:it.color?ramp(it.color):undefined});}catch(err){}
       addToast(it.name,it.color,'Press C to equip');
       if(inv.open)refreshInventory();
     }
@@ -5408,7 +5421,7 @@ function gfxBloom(){
   const b=GFX.bx;b.globalCompositeOperation='source-over';b.globalAlpha=1;b.imageSmoothingEnabled=true;b.imageSmoothingQuality='medium';b.clearRect(0,0,bw,bh);b.drawImage(canvas,0,0,bw,bh);
   b.globalCompositeOperation='multiply';b.drawImage(GFX.bc,0,0);
   ctx.save();ctx.setTransform(1/PIX_SCALE,0,0,1/PIX_SCALE,0,0);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.95;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(GFX.bc,0,0,W,H);ctx.restore()}
-function gfxPerf(){const n=performance.now();if(GFX.last){const d=n-GFX.last;if(d>45&&d<400)GFX.slow++;else GFX.slow=Math.max(0,GFX.slow-1);if(GFX.slow>90){if(GFX.bloom)GFX.bloom=false;if(GFX.shadows)GFX.shadows=false}}GFX.last=n}
+function gfxPerf(){const n=performance.now();if(GFX.last){const d=n-GFX.last;if(d>45&&d<400)GFX.slow++;else GFX.slow=Math.max(0,GFX.slow-1);try{Pfx.lowPower=GFX.slow>45}catch(e){}if(GFX.slow>90){if(GFX.bloom)GFX.bloom=false;if(GFX.shadows)GFX.shadows=false}}GFX.last=n}
 
 /* ===== VFX PASS — dynamic dungeon lighting, emissive sigils, impact sparks =====
    The world used to be uniformly lit: torch sprites only added glow on top of a
@@ -5628,6 +5641,15 @@ function vfxSkillElement(p, s) {
     /* white-hot core: a fast radial bloom makes every cast terrify the floor
        without needing a bigger element-specific effect */
     g.fx.push({ type: 'boom', x, y, r: 30 + lvl * 5, life: 0.2, max: 0.2, color: '#ffffff' });
+    /* pixelfx silhouette per element — the rings/particles above stay, this adds
+       a recognised shape (nova, pillar, chain...) so casts read at a glance */
+    try{
+      const PE={fire:'fire-ring',frost:'frost-nova',storm:'chain-lightning',holy:'holy-pillar',blood:'life-steal',bone:'curse',shadow:'shadow-tendrils',nature:'spore-burst',stone:'earth-spike',arcane:'mana-burst',wind:'spin-slash',blade:'double-slash'};
+      const nm=PE[el];
+      if(nm)Pfx.spawn(nm, x, y-12, {scale:0.95, maxT:1.6});
+      if(el==='storm')try{sfx.thunder()}catch(e2){}
+      if(el==='stone')try{sfx.quake()}catch(e2){}
+    }catch(err){}
   } else {
     /* no elemental word in the name: skill-coloured sparks, still streaked */
     for (let i = 0; i < 10; i++) {
@@ -5741,6 +5763,11 @@ function vfxSparks(e,crit,src){
       life:rand(0.16,0.36),max:0.36,size:rand(1.6,crit?(e.boss?3.4:4.2):3),color:i%3===0?'#ffffff':col,glow:true});
   }
   if(crit)G.fx.push({type:'ring',x:e.x,y:e.y,r:e.r*(e.boss?1.9:2.6),life:0.22,max:0.22,color:col});
+  try{
+    const aim=src?Math.atan2(e.y-src.y,e.x-src.x):rand(0,TAU);
+    Pfx.spawn(crit?'crit-hit':'hit-spark', e.x, e.y-e.r*0.35, {aim, scale:e.boss?1.2:crit?0.95:0.7, palette:crit?undefined:ramp(col), force:!!crit});
+    if(crit)G.hitStop=Math.max(G.hitStop||0,0.03);
+  }catch(err){}
 }
 /* ===== Pixel downscale buffer (chunky 8/16-bit look) ===== */
 let pixBuf=null,pixCtx=null,mainCtxSaved=null;
@@ -5953,6 +5980,10 @@ function render(){
   ctx.globalAlpha=1;
   for(const f of G.fx)drawFx(f);
   if(!cutscene.active)vfxLight(biome,G.cam.x,G.cam.y,shakeX,shakeY);
+  /* pixelfx layer: world-space combat effects ride over the darkness pass so they
+     stay vivid in the crypt; screen-space (weather/UI) blits in buffer coordinates */
+  try{Pfx.drawWorld(ctx,{x0:G.cam.x-W/(2*ZOOM),x1:G.cam.x+W/(2*ZOOM),y0:G.cam.y-H/(2*ZOOM),y1:G.cam.y+H/(2*ZOOM)})}catch(e){}
+  try{ctx.save();ctx.setTransform(1/PIX_SCALE,0,0,1/PIX_SCALE,0,0);Pfx.drawScreen(ctx,W,H);ctx.restore()}catch(e){}
   /* cosmetics go over the darkness pass — behind it they are invisible in crypt */
   try{ if(G.player) drawCosmeticAura(G.player); }catch(e){}
   const p=G.player;
@@ -7183,6 +7214,7 @@ function loop(ts){
   if(G&&G._finaleDone&&!G._victoryOpen&&G.player&&G.player.hp>0&&!G.endless)showVictoryScreen();
   if(G&&G.hitStop>0){ G.hitStop=Math.max(0,G.hitStop-dt); }
   else stepWorld(dt);
+  try{Pfx.tick(dt)}catch(e){}
   render();
   requestAnimationFrame(loop);
 }

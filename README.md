@@ -21,6 +21,15 @@ npm run preview  # serve the production build locally
 - `apps/web/src/music.ts` — WebAudio music engine (M to toggle)
 - SOW: `../SOW.md`
 
+## VFX & sound
+
+Combat, spawn, death, UI and weather effects are rendered procedurally by
+**[pixelfx](https://github.com/patch-gg/pixelfx)** (MIT © patch-gg), vendored under
+`apps/web/src/pixelfx/` (LICENSE + NOTICE.md kept in place). The integration layer
+is `apps/web/src/pixfx.ts`: a curated registry with per-effect cooldowns, a budget
+cap, and a low-power governor tied to the frame-time monitor. Every spawn is
+wrapped so an effect bug can never break gameplay.
+
 ## Tests
 
 ```
